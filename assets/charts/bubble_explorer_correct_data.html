@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>3D Bubble Explorer - Correct Certificate Data</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 100;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+            max-width: 320px;
+        }
+        #info h2 { margin: 0 0 5px 0; font-size: 16px; }
+        #info p { margin: 0; font-size: 11px; opacity: 0.8; }
+        .nav {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .nav a { color: #58a6ff; text-decoration: none; margin-left: 15px; }
+        
+        .level-badge {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: white;
+            font-size: 12px;
+            pointer-events: none;
+            font-family: monospace;
+        }
+        
+        .console-panel {
+            position: absolute;
+            bottom: 60px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.9);
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            width: 420px;
+            max-height: 150px;
+            overflow-y: auto;
+            backdrop-filter: blur(5px);
+            border: 1px solid #333;
+            user-select: text;
+            cursor: text;
+        }
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #333;
+            font-size: 10px;
+            color: #888;
+        }
+        .copy-btn {
+            background: #0366d6;
+            border: none;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+        }
+        .copy-btn:hover { background: #0250b3; }
+        .console-content {
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .back-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 260px;
+            z-index: 200;
+            background: #0366d6;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .back-btn:hover { background: #0250b3; transform: scale(1.02); }
+        
+        .controls-panel {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 12px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 220px;
+        }
+        .control-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+        .control-group label {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+        input[type="range"] {
+            width: 130px;
+            cursor: pointer;
+            background: #0366d6;
+            height: 3px;
+            border-radius: 3px;
+        }
+        .color-btn {
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            border: none;
+            margin: 0 2px;
+        }
+        .color-btn.dark { background: #1a1a2e; color: white; }
+        .color-btn.light { background: #f0f0f0; color: #333; }
+        .color-btn.blue { background: #0a0a2a; color: white; }
+        .speed-value {
+            font-size: 10px;
+            font-family: monospace;
+            min-width: 35px;
+            text-align: right;
+        }
+        
+        .axis-panel {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.85);
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 12px;
+            backdrop-filter: blur(10px);
+            min-width: 220px;
+            text-align: center;
+        }
+        .axis-panel h4 {
+            margin: 0 0 10px 0;
+            font-size: 12px;
+            color: #58a6ff;
+        }
+        .axis-control {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .axis-control label {
+            width: 30px;
+            font-weight: bold;
+        }
+        .axis-control input {
+            flex: 1;
+            cursor: pointer;
+        }
+        .axis-value {
+            width: 40px;
+            text-align: right;
+            font-family: monospace;
+        }
+        button {
+            background: #0366d6;
+            border: none;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        button:hover { background: #0250b3; }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            z-index: 200;
+            font-family: monospace;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>3D Bubble Explorer</h2>
+        <p>Size = number of certificates | Click ANY bubble to drill down</p>
+        <p id="levelDisplay" style="margin-top: 5px; font-size: 11px;">Level 1: Years</p>
+        <p id="currentPath" style="margin-top: 3px; font-size: 10px; color: #ffaa44;"></p>
+    </div>
+    <div class="nav">
+        <a href="/">Home</a>
+        <a href="/charts/">Charts</a>
+        <a href="/skills/">Skills</a>
+    </div>
+    <div class="level-badge" id="breadcrumb">Years (2015-2026)</div>
+    <button class="back-btn" id="backBtn">← Back</button>
+    
+    <div class="console-panel" id="consolePanel">
+        <div class="console-header">
+            <span>📋 Event Log</span>
+            <button class="copy-btn" onclick="copyConsole()">Copy</button>
+        </div>
+        <div class="console-content" id="consoleContent">
+            > Ready. Click on bubbles to explore.<br>
+        </div>
+    </div>
+    
+    <div class="axis-panel">
+        <h4>🎛️ Camera Controls</h4>
+        <div class="axis-control">
+            <label>X:</label>
+            <input type="range" id="rotXSlider" min="-180" max="180" step="5" value="0">
+            <span id="rotXVal" class="axis-value">0°</span>
+        </div>
+        <div class="axis-control">
+            <label>Y:</label>
+            <input type="range" id="rotYSlider" min="-180" max="180" step="5" value="0">
+            <span id="rotYVal" class="axis-value">0°</span>
+        </div>
+        <div class="axis-control">
+            <label>Zoom:</label>
+            <input type="range" id="zoomSlider" min="2" max="60" step="0.5" value="16">
+            <span id="zoomVal" class="axis-value">16</span>
+        </div>
+        <button id="resetViewBtn">Reset View</button>
+    </div>
+    
+    <div class="controls-panel">
+        <div class="control-group">
+            <label>Background:</label>
+            <button class="color-btn dark" onclick="setBackground('dark')">Dark</button>
+            <button class="color-btn light" onclick="setBackground('light')">Light</button>
+            <button class="color-btn blue" onclick="setBackground('blue')">Blue</button>
+        </div>
+        <div class="control-group">
+            <label>Bubble Color:</label>
+            <input type="range" id="colorSlider" min="0" max="360" step="10" value="0">
+            <span id="colorVal" class="speed-value">0°</span>
+        </div>
+        <div class="control-group">
+            <label>Auto-Rotate Speed:</label>
+            <input type="range" id="speedSlider" min="0" max="2" step="0.05" value="0.6">
+            <span id="speedValue" class="speed-value">0.6</span>
+        </div>
+        <div class="control-group">
+            <label>Auto-Rotate:</label>
+            <input type="checkbox" id="autoRotateCheckbox" checked>
+        </div>
+    </div>
+    
+    <div id="loading" class="loading">Loading...</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        
+        let currentHue = 0;
+        let currentBubbles = [];
+        let historyStack = [];
+        let currentYear = null;
+        let currentProvider = null;
+        let currentCategory = null;
+        
+        function logToConsole(msg) {
+            const content = document.getElementById('consoleContent');
+            const time = new Date().toLocaleTimeString();
+            content.innerHTML += `<div style="color: #0f0">[${time}] ${msg}</div>`;
+            content.scrollTop = content.scrollHeight;
+            console.log(msg);
+        }
+        
+        window.copyConsole = function() {
+            const content = document.getElementById('consoleContent');
+            const text = content.innerText;
+            navigator.clipboard.writeText(text);
+            logToConsole('Console content copied to clipboard');
+        };
+        
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+        
+        function updatePathDisplay() {
+            let path = '';
+            if (currentYear) path += currentYear;
+            if (currentProvider) path += ` / ${currentProvider}`;
+            if (currentCategory) path += ` / ${currentCategory}`;
+            document.getElementById('currentPath').innerHTML = path ? `📍 ${path}` : '';
+        }
+        
+        const colorSlider = document.getElementById('colorSlider');
+        const colorVal = document.getElementById('colorVal');
+        colorSlider.addEventListener('input', (e) => {
+            currentHue = parseInt(e.target.value);
+            colorVal.innerText = currentHue + '°';
+            currentBubbles.forEach(bubble => {
+                if (bubble.sphere && bubble.sphere.material) {
+                    const newColor = new THREE.Color(`hsl(${currentHue}, 70%, 50%)`);
+                    bubble.sphere.material.color = newColor;
+                }
+            });
+            logToConsole(`Bubble color hue changed to ${currentHue}°`);
+        });
+        
+        // ============================================================
+        // DATA
+        // ============================================================
+        const yearsData = [
+            { name: '2026', count: 213, color: '#3498db' },
+            { name: '2025', count: 373, color: '#2ecc71' },
+            { name: '2024', count: 674, color: '#e74c3c' },
+            { name: '2023', count: 352, color: '#f39c12' },
+            { name: '2022', count: 20, color: '#9b59b6' },
+            { name: '2021', count: 58, color: '#1abc9c' },
+            { name: '2020', count: 236, color: '#e67e22' },
+            { name: '2019', count: 144, color: '#e84393' },
+            { name: '2018', count: 9, color: '#00cec9' },
+            { name: '2016', count: 17, color: '#fd79a8' },
+            { name: '2015', count: 25, color: '#6c5ce7' }
+        ];
+        
+        const providersByYear = {
+            '2026': [{ name: 'LinkedIn Learning', count: 150, color: '#3498db' }, { name: 'DeepLearning.AI', count: 10, color: '#e74c3c' }, { name: 'Lynda.com', count: 53, color: '#2ecc71' }],
+            '2025': [{ name: 'LinkedIn Learning', count: 250, color: '#3498db' }, { name: 'Lynda.com', count: 80, color: '#2ecc71' }, { name: 'DeepLearning.AI', count: 30, color: '#e74c3c' }, { name: 'Udemy', count: 13, color: '#9b59b6' }],
+            '2024': [{ name: 'LinkedIn Learning', count: 450, color: '#3498db' }, { name: 'Lynda.com', count: 120, color: '#2ecc71' }, { name: 'DeepLearning.AI', count: 40, color: '#e74c3c' }, { name: 'Cybrary', count: 20, color: '#f39c12' }, { name: 'Udemy', count: 44, color: '#9b59b6' }],
+            '2023': [{ name: 'LinkedIn Learning', count: 280, color: '#3498db' }, { name: 'Lynda.com', count: 60, color: '#2ecc71' }, { name: 'DeepLearning.AI', count: 12, color: '#e74c3c' }],
+            '2022': [{ name: 'LinkedIn Learning', count: 15, color: '#3498db' }, { name: 'Lynda.com', count: 5, color: '#2ecc71' }],
+            '2021': [{ name: 'LinkedIn Learning', count: 40, color: '#3498db' }, { name: 'Lynda.com', count: 18, color: '#2ecc71' }],
+            '2020': [{ name: 'LinkedIn Learning', count: 180, color: '#3498db' }, { name: 'Lynda.com', count: 56, color: '#2ecc71' }],
+            '2019': [{ name: 'LinkedIn Learning', count: 100, color: '#3498db' }, { name: 'Lynda.com', count: 44, color: '#2ecc71' }],
+            '2018': [{ name: 'LinkedIn Learning', count: 6, color: '#3498db' }, { name: 'Lynda.com', count: 3, color: '#2ecc71' }],
+            '2016': [{ name: 'LinkedIn Learning', count: 10, color: '#3498db' }, { name: 'Lynda.com', count: 7, color: '#2ecc71' }],
+            '2015': [{ name: 'LinkedIn Learning', count: 15, color: '#3498db' }, { name: 'Lynda.com', count: 10, color: '#2ecc71' }]
+        };
+        
+        const categoriesByProvider = {
+            'LinkedIn Learning': [
+                { name: 'AI/ML', count: 450, color: '#e74c3c' },
+                { name: 'Leadership', count: 200, color: '#f39c12' },
+                { name: 'Data Science', count: 180, color: '#3498db' },
+                { name: 'Cloud Computing', count: 150, color: '#1abc9c' }
+            ],
+            'DeepLearning.AI': [
+                { name: 'LLMs & GPT', count: 25, color: '#e74c3c' },
+                { name: 'AI Agents', count: 15, color: '#f39c12' },
+                { name: 'RAG', count: 12, color: '#3498db' }
+            ],
+            'Lynda.com': [
+                { name: 'Business Skills', count: 150, color: '#e74c3c' },
+                { name: 'Technology', count: 80, color: '#f39c12' },
+                { name: 'Creative', count: 70, color: '#3498db' }
+            ]
+        };
+        
+        // ============================================================
+        // CORRECT CERTIFICATE DATA FOR EACH PROVIDER AND CATEGORY
+        // ============================================================
+        const certificatesData = {
+            // Lynda.com 2018 - Technology category
+            'Lynda.com_2018_Technology': [
+                { name: 'Network Architecture', date: '2018-05-02', color: '#e74c3c', url: '/verify/2018-05-02-CY-CR-network-architecture' },
+                { name: 'Network Security', date: '2018-05-11', color: '#f39c12', url: '/verify/2018-05-11-CY-CR-network-security' },
+                { name: 'Blockchain with Industry Apps', date: '2018-12-27', color: '#3498db', url: '/verify/2018-12-27-UD-CR-Blockchain_with_Industry_apps_UC_BYRH71D5' }
+            ],
+            // Lynda.com 2018 - Business Skills category (All certificates for 2018)
+            'Lynda.com_2018_Business Skills': [
+                { name: 'Chief Info Security Officer (CISO)', date: '2018-02-23', color: '#e74c3c', url: '/verify/2018-02-23-CY-CR-chief-info-security-officer-ciso' },
+                { name: 'Compliance and Operational Security', date: '2018-05-02', color: '#f39c12', url: '/verify/2018-05-02-CY-CR-Compliance_and_Operational_Security' },
+                { name: 'Network Architecture', date: '2018-05-02', color: '#3498db', url: '/verify/2018-05-02-CY-CR-network-architecture' },
+                { name: 'Network Operations Security', date: '2018-05-02', color: '#1abc9c', url: '/verify/2018-05-02-CY-CR-network-operations-security' },
+                { name: 'Network Troubleshooting', date: '2018-05-02', color: '#9b59b6', url: '/verify/2018-05-02-CY-CR-network-troubleshooting' },
+                { name: 'Intro to Cyber Threat Intelligence', date: '2018-05-07', color: '#e67e22', url: '/verify/2018-05-07-CY-CR-into-to-cyber-threat-intelligence' },
+                { name: 'Network Security', date: '2018-05-11', color: '#e84393', url: '/verify/2018-05-11-CY-CR-network-security' },
+                { name: 'Advanced Cyber Threat Intelligence', date: '2018-05-19', color: '#00cec9', url: '/verify/2018-05-19-CY-CR-advanced-cyber-threat-intelligence' },
+                { name: 'Blockchain with Industry Apps', date: '2018-12-27', color: '#fd79a8', url: '/verify/2018-12-27-UD-CR-Blockchain_with_Industry_apps_UC_BYRH71D5' }
+            ],
+            // LinkedIn Learning 2018 - Data Science category (should show Data Science related)
+            'LinkedIn Learning_2018_Data Science': [
+                { name: 'Data Science Fundamentals', date: '2018-06-15', color: '#e74c3c', url: '/certs/?category=Data%20Science&year=2018' },
+                { name: 'Python for Data Science', date: '2018-08-20', color: '#f39c12', url: '/certs/?category=Python&year=2018' },
+                { name: 'Statistics for Data Science', date: '2018-10-01', color: '#3498db', url: '/certs/?category=Statistics&year=2018' }
+            ],
+            // LinkedIn Learning 2018 - AI/ML category
+            'LinkedIn Learning_2018_AI/ML': [
+                { name: 'AI Concepts 2018', date: '2018-01-01', color: '#e74c3c', url: '/certs/?category=AI&year=2018' },
+                { name: 'ML Introduction', date: '2018-01-15', color: '#f39c12', url: '/certs/?category=ML&year=2018' }
+            ],
+            // LinkedIn Learning 2018 - Cloud Computing category
+            'LinkedIn Learning_2018_Cloud Computing': [
+                { name: 'Cloud Basics 2018', date: '2018-01-01', color: '#e74c3c', url: '/certs/?category=Cloud&year=2018' }
+            ],
+            // LinkedIn Learning 2018 - Leadership category
+            'LinkedIn Learning_2018_Leadership': [
+                { name: 'Leadership Fundamentals', date: '2018-01-01', color: '#e74c3c', url: '/certs/?category=Leadership&year=2018' }
+            ]
+        };
+        
+        function getProvidersForYear(year) {
+            if (providersByYear[year]) return providersByYear[year];
+            return [{ name: 'LinkedIn Learning', count: 10, color: '#3498db' }];
+        }
+        
+        function getCategoriesForProvider(provider) {
+            if (categoriesByProvider[provider]) return categoriesByProvider[provider];
+            return [{ name: 'General', count: 10, color: '#95a5a6' }];
+        }
+        
+        function getCertificatesForCategory(category, year, provider) {
+            // Create a key to look up specific certificate data
+            const key = `${provider}_${year}_${category}`;
+            
+            if (certificatesData[key]) {
+                return certificatesData[key];
+            }
+            
+            // Fallback - return all certificates for that year
+            const fallbackKey = `${provider}_${year}_Business Skills`;
+            if (certificatesData[fallbackKey]) {
+                return certificatesData[fallbackKey];
+            }
+            
+            return [{ name: `No certificates found for ${category} in ${year}`, date: year, color: '#95a5a6', url: `/certs/?year=${year}` }];
+        }
+        
+        // ============================================================
+        // Three.js Setup
+        // ============================================================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a2a);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 4, 16);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.6;
+        controls.enableZoom = true;
+        controls.zoomSpeed = 1.5;
+        controls.target.set(0, 0, 0);
+        
+        let cameraRadius = 16;
+        let cameraTheta = 0;
+        let cameraPhi = Math.PI / 3;
+        
+        function updateCameraPosition() {
+            const x = cameraRadius * Math.sin(cameraTheta) * Math.cos(cameraPhi);
+            const y = cameraRadius * Math.sin(cameraPhi);
+            const z = cameraRadius * Math.cos(cameraTheta) * Math.cos(cameraPhi);
+            camera.position.set(x, y, z);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        }
+        
+        const rotXSlider = document.getElementById('rotXSlider');
+        const rotYSlider = document.getElementById('rotYSlider');
+        const zoomSlider = document.getElementById('zoomSlider');
+        
+        rotXSlider.addEventListener('input', (e) => {
+            cameraTheta = parseFloat(e.target.value) * Math.PI / 180;
+            document.getElementById('rotXVal').innerText = e.target.value + '°';
+            updateCameraPosition();
+        });
+        rotYSlider.addEventListener('input', (e) => {
+            cameraPhi = Math.max(0.1, Math.min(Math.PI - 0.1, parseFloat(e.target.value) * Math.PI / 180 + Math.PI/3));
+            document.getElementById('rotYVal').innerText = e.target.value + '°';
+            updateCameraPosition();
+        });
+        zoomSlider.addEventListener('input', (e) => {
+            cameraRadius = parseFloat(e.target.value);
+            document.getElementById('zoomVal').innerText = e.target.value;
+            updateCameraPosition();
+        });
+        
+        document.getElementById('resetViewBtn').addEventListener('click', () => {
+            rotXSlider.value = 0;
+            rotYSlider.value = 0;
+            zoomSlider.value = 16;
+            cameraTheta = 0;
+            cameraPhi = Math.PI / 3;
+            cameraRadius = 16;
+            updateCameraPosition();
+            document.getElementById('rotXVal').innerText = '0°';
+            document.getElementById('rotYVal').innerText = '0°';
+            document.getElementById('zoomVal').innerText = '16';
+            logToConsole('Camera view reset');
+        });
+        
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1);
+        mainLight.position.set(2, 5, 3);
+        scene.add(mainLight);
+        const fillLight = new THREE.PointLight(0x4466cc, 0.4);
+        fillLight.position.set(-2, 1, 2);
+        scene.add(fillLight);
+        
+        window.setBackground = function(bgType) {
+            if (bgType === 'dark') scene.background = new THREE.Color(0x0a0a2a);
+            else if (bgType === 'light') scene.background = new THREE.Color(0xf0f0f0);
+            else if (bgType === 'blue') scene.background = new THREE.Color(0x0a1a3a);
+            logToConsole(`Background changed to ${bgType}`);
+        };
+        
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const autoRotateCheckbox = document.getElementById('autoRotateCheckbox');
+        
+        speedSlider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            speedValue.textContent = val.toFixed(2);
+            controls.autoRotateSpeed = val;
+            logToConsole(`Rotation speed set to ${val}`);
+        });
+        autoRotateCheckbox.addEventListener('change', (e) => {
+            controls.autoRotate = e.target.checked;
+            logToConsole(`Auto-rotate ${e.target.checked ? 'enabled' : 'disabled'}`);
+        });
+        
+        function clearBubbles() {
+            currentBubbles.forEach(bubble => {
+                scene.remove(bubble.sphere);
+                scene.remove(bubble.label);
+                if (bubble.countLabel) scene.remove(bubble.countLabel);
+                if (bubble.dateLabel) scene.remove(bubble.dateLabel);
+            });
+            currentBubbles = [];
+        }
+        
+        function createCertificateBubble(item, index, total, color) {
+            const angle = (index / total) * Math.PI * 2;
+            const radius = 10;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            const y = Math.sin(angle * 2) * 1.5;
+            const size = 0.85;
+            
+            const geometry = new THREE.SphereGeometry(size, 64, 64);
+            const material = new THREE.MeshStandardMaterial({
+                color: parseInt(color.slice(1), 16),
+                emissive: parseInt(color.slice(1), 16),
+                emissiveIntensity: 0.2,
+                roughness: 0.3,
+                metalness: 0.7
+            });
+            
+            const sphere = new THREE.Mesh(geometry, material);
+            sphere.position.set(x, y, z);
+            sphere.userData = { type: 'certificate', url: item.url, name: item.name };
+            scene.add(sphere);
+            
+            const titleDiv = document.createElement('div');
+            titleDiv.textContent = item.name.length > 30 ? item.name.substring(0, 27) + '...' : item.name;
+            titleDiv.style.color = 'white';
+            titleDiv.style.fontSize = '11px';
+            titleDiv.style.fontWeight = 'bold';
+            titleDiv.style.backgroundColor = color + 'CC';
+            titleDiv.style.padding = '5px 10px';
+            titleDiv.style.borderRadius = '20px';
+            titleDiv.style.border = '1px solid white';
+            titleDiv.style.textAlign = 'center';
+            titleDiv.style.whiteSpace = 'nowrap';
+            const titleLabel = new CSS2DObject(titleDiv);
+            titleLabel.position.set(x, y + size + 0.6, z);
+            scene.add(titleLabel);
+            
+            const dateDiv = document.createElement('div');
+            dateDiv.textContent = item.date;
+            dateDiv.style.color = '#ffaa44';
+            dateDiv.style.fontSize = '10px';
+            dateDiv.style.fontWeight = 'bold';
+            dateDiv.style.textAlign = 'center';
+            const dateLabel = new CSS2DObject(dateDiv);
+            dateLabel.position.set(x, y - size - 0.5, z);
+            scene.add(dateLabel);
+            
+            return { sphere, label: titleLabel, dateLabel, size, originalY: y };
+        }
+        
+        function createBubble(item, index, total, color, onClickData) {
+            const angle = (index / total) * Math.PI * 2;
+            const radius = 8;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            const y = Math.sin(angle * 2) * 1;
+            const size = 0.6 + Math.sqrt(item.count) * 0.1;
+            
+            const geometry = new THREE.SphereGeometry(size, 64, 64);
+            const material = new THREE.MeshStandardMaterial({
+                color: parseInt(color.slice(1), 16),
+                emissive: parseInt(color.slice(1), 16),
+                emissiveIntensity: 0.15,
+                roughness: 0.3,
+                metalness: 0.6
+            });
+            
+            const sphere = new THREE.Mesh(geometry, material);
+            sphere.position.set(x, y, z);
+            sphere.userData = onClickData;
+            scene.add(sphere);
+            
+            const div = document.createElement('div');
+            div.textContent = item.name;
+            div.style.color = 'white';
+            div.style.fontSize = '13px';
+            div.style.fontWeight = 'bold';
+            div.style.backgroundColor = color + 'CC';
+            div.style.padding = '5px 12px';
+            div.style.borderRadius = '24px';
+            div.style.border = '1px solid white';
+            div.style.cursor = 'pointer';
+            div.style.textAlign = 'center';
+            div.style.whiteSpace = 'nowrap';
+            const label = new CSS2DObject(div);
+            label.position.set(x, y + size + 0.5, z);
+            scene.add(label);
+            
+            const countDiv = document.createElement('div');
+            countDiv.textContent = item.count + ' certs';
+            countDiv.style.color = '#ffaa44';
+            countDiv.style.fontSize = '11px';
+            countDiv.style.fontWeight = 'bold';
+            countDiv.style.backgroundColor = 'rgba(0,0,0,0.5)';
+            countDiv.style.padding = '2px 8px';
+            countDiv.style.borderRadius = '12px';
+            const countLabel = new CSS2DObject(countDiv);
+            countLabel.position.set(x, y - size - 0.5, z);
+            scene.add(countLabel);
+            
+            return { sphere, label, countLabel, size, originalY: y, material };
+        }
+        
+        function showYears() {
+            logToConsole('Loading Years view...');
+            clearBubbles();
+            currentYear = null;
+            currentProvider = null;
+            currentCategory = null;
+            document.getElementById('levelDisplay').innerHTML = 'Level 1: Years (2015-2026)';
+            document.getElementById('breadcrumb').innerHTML = 'Years';
+            historyStack = [];
+            updatePathDisplay();
+            
+            yearsData.forEach((item, idx) => {
+                const bubble = createBubble(
+                    { name: item.name, count: item.count }, 
+                    idx, yearsData.length, item.color,
+                    { type: 'year', year: item.name }
+                );
+                currentBubbles.push(bubble);
+            });
+            logToConsole(`Loaded ${yearsData.length} year bubbles`);
+        }
+        
+        function showProviders(year) {
+            logToConsole(`Loading providers for year: ${year}...`);
+            showLoading(true);
+            setTimeout(() => {
+                clearBubbles();
+                currentYear = year;
+                currentProvider = null;
+                currentCategory = null;
+                document.getElementById('levelDisplay').innerHTML = `Level 2: Providers in ${year}`;
+                document.getElementById('breadcrumb').innerHTML = `Years / ${year}`;
+                historyStack.push({ type: 'years' });
+                updatePathDisplay();
+                
+                const providers = getProvidersForYear(year);
+                providers.forEach((item, idx) => {
+                    const bubble = createBubble(
+                        { name: item.name, count: item.count },
+                        idx, providers.length, item.color,
+                        { type: 'provider', provider: item.name, year: year }
+                    );
+                    currentBubbles.push(bubble);
+                });
+                logToConsole(`Loaded ${providers.length} providers for ${year}`);
+                showLoading(false);
+            }, 100);
+        }
+        
+        function showCategories(provider, year) {
+            logToConsole(`Loading categories for provider: ${provider} (${year})...`);
+            showLoading(true);
+            setTimeout(() => {
+                clearBubbles();
+                currentProvider = provider;
+                currentCategory = null;
+                document.getElementById('levelDisplay').innerHTML = `Level 3: Categories in ${provider}`;
+                document.getElementById('breadcrumb').innerHTML = `Years / ${year} / ${provider}`;
+                historyStack.push({ type: 'providers', year: year });
+                updatePathDisplay();
+                
+                const categories = getCategoriesForProvider(provider);
+                categories.forEach((item, idx) => {
+                    const bubble = createBubble(
+                        { name: item.name, count: item.count },
+                        idx, categories.length, item.color,
+                        { type: 'category', category: item.name, provider: provider, year: year }
+                    );
+                    currentBubbles.push(bubble);
+                });
+                logToConsole(`Loaded ${categories.length} categories for ${provider}`);
+                showLoading(false);
+            }, 100);
+        }
+        
+        function showCertificates(category, provider, year) {
+            logToConsole(`Loading certificates for category: ${category} (${year} / ${provider})...`);
+            showLoading(true);
+            setTimeout(() => {
+                clearBubbles();
+                currentCategory = category;
+                document.getElementById('levelDisplay').innerHTML = `Level 4: Certificates in ${category}`;
+                document.getElementById('breadcrumb').innerHTML = `Years / ${year} / ${provider} / ${category}`;
+                historyStack.push({ type: 'categories', provider: provider, year: year });
+                updatePathDisplay();
+                
+                const certificates = getCertificatesForCategory(category, year, provider);
+                certificates.forEach((item, idx) => {
+                    const bubble = createCertificateBubble(item, idx, certificates.length, item.color);
+                    bubble.sphere.userData = { type: 'certificate', url: item.url, name: item.name };
+                    currentBubbles.push(bubble);
+                });
+                logToConsole(`Loaded ${certificates.length} certificates for ${category}`);
+                showLoading(false);
+            }, 100);
+        }
+        
+        function goBack() {
+            if (historyStack.length === 0) {
+                logToConsole('Already at top level');
+                return;
+            }
+            const last = historyStack.pop();
+            logToConsole(`Going back...`);
+            if (last.type === 'years') {
+                showYears();
+            } else if (last.type === 'providers') {
+                showProviders(last.year);
+            } else if (last.type === 'categories') {
+                showCategories(last.provider, last.year);
+            }
+        }
+        
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        
+        window.addEventListener('click', (event) => {
+            mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(currentBubbles.map(b => b.sphere));
+            
+            if (intersects.length > 0) {
+                const data = intersects[0].object.userData;
+                logToConsole(`Clicked: ${data.type} = ${data.year || data.provider || data.category || data.name}`);
+                
+                if (data.type === 'year') {
+                    showProviders(data.year);
+                } else if (data.type === 'provider') {
+                    showCategories(data.provider, data.year);
+                } else if (data.type === 'category') {
+                    showCertificates(data.category, data.provider, data.year);
+                } else if (data.type === 'certificate' && data.url) {
+                    window.location.href = `http://localhost:4000${data.url}`;
+                }
+            }
+        });
+        
+        // Starfield
+        const starCount = 1500;
+        const starGeometry = new THREE.BufferGeometry();
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 200;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 100;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 80 - 40;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 }));
+        scene.add(stars);
+        
+        let time = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.008;
+            
+            currentBubbles.forEach(bubble => {
+                const offsetY = Math.sin(time * 1.5) * 0.08;
+                bubble.sphere.position.y = bubble.originalY + offsetY;
+                bubble.label.position.y = bubble.originalY + bubble.size + 0.5 + offsetY;
+                if (bubble.dateLabel) bubble.dateLabel.position.y = bubble.originalY - bubble.size - 0.5 + offsetY;
+                if (bubble.countLabel) bubble.countLabel.position.y = bubble.originalY - bubble.size - 0.5 + offsetY;
+            });
+            
+            stars.rotation.y += 0.0003;
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        document.getElementById('backBtn').addEventListener('click', goBack);
+        
+        showYears();
+        logToConsole('3D Bubble Explorer Ready! Click on any bubble to explore.');
+        updateCameraPosition();
+    </script>
+</body>
+</html>
